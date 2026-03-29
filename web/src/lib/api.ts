@@ -1,0 +1,30 @@
+import type { FilterMetadata, SiteFilters, SitePlanResponse } from "./types";
+
+const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "/api";
+
+export async function generateSitePlan(address: string, filters: SiteFilters): Promise<SitePlanResponse> {
+  const response = await fetch(`${API_BASE}/v1/site-plan/generate`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      address: { full: address },
+      filters,
+    }),
+  });
+
+  if (!response.ok) {
+    throw new Error("Unable to generate site plan");
+  }
+
+  return response.json();
+}
+
+export async function getFilterMetadata(): Promise<FilterMetadata[]> {
+  const response = await fetch(`${API_BASE}/v1/plants/filters`);
+  if (!response.ok) {
+    throw new Error("Unable to load filter metadata");
+  }
+  return response.json();
+}
