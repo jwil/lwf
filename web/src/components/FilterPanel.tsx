@@ -19,8 +19,14 @@ export function FilterPanel({ filters, metadata, onChange, onApply, disabled }: 
     onChange({ ...filters, [key]: next });
   };
 
-  const metadataValues = (name: string, fallback: string[]) =>
-    metadata.find((item) => item.name === name)?.valuesAllowed ?? fallback;
+  const metadataValues = (name: string, fallback: string[]) => {
+    const values = metadata.find((item) => item.name === name)?.valuesAllowed;
+    if (!Array.isArray(values)) {
+      return fallback;
+    }
+    const cleaned = values.filter((value): value is string => typeof value === "string" && value.length > 0);
+    return cleaned.length > 0 ? cleaned : fallback;
+  };
 
   return (
     <section className="card stack">

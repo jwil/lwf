@@ -6,12 +6,12 @@ services:
     ports:
       - "8000:8000"
     environment:
-      LWF_CORS_ORIGINS: '["http://localhost:8080"]'
+      LWF_CORS_ORIGINS: '["http://localhost:8081"]'
   web:
     build:
       context: ./web
       dockerfile: Dockerfile
     ports:
-      - "8080:80"
+      - "8081:80"
     depends_on:
       - api

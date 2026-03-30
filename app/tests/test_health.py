@@ -7,4 +7,7 @@ def test_health() -> None:
     client = TestClient(app)
     response = client.get("/health")
     assert response.status_code == 200
-    assert response.json() == {"status": "ok"}
+    payload = response.json()
+    assert payload["status"] == "ok"
+    assert "overture_cli_available" in payload
+    assert "overture_cli_resolved" in payload

@@ -58,18 +58,36 @@ fieldset {
 
 .shell {
   display: grid;
-  grid-template-columns: minmax(320px, 420px) 1fr;
+  grid-template-columns: 1fr;
   gap: 1.5rem;
   min-height: 100vh;
   padding: 1.5rem;
 }
 
-.left-panel,
-.canvas-panel,
+.top-grid,
+.boundaries-row,
+.bottom-grid,
 .stack {
   display: flex;
   flex-direction: column;
   gap: 1rem;
+}
+
+.top-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.top-left,
+.top-right,
+.top-spacer {
+  min-width: 0;
+}
+
+.top-right .status-panel {
+  width: 100%;
 }
 
 .hero h1,
@@ -85,7 +103,17 @@ fieldset {
 }
 
 .lede {
-  max-width: 34ch;
+  max-width: 44ch;
+}
+
+.compact {
+  gap: 0.25rem;
+}
+
+.field-help {
+  margin: 0;
+  color: rgba(23, 48, 47, 0.72);
+  font-size: 0.92rem;
 }
 
 .card {
@@ -132,7 +160,7 @@ fieldset {
 .plant-list {
   display: grid;
   gap: 0.75rem;
-  max-height: 34vh;
+  max-height: 20vh;
   overflow: auto;
 }
 
@@ -153,6 +181,42 @@ fieldset {
   display: flex;
   gap: 1rem;
   flex-wrap: wrap;
+}
+
+.status-panel {
+  width: 100%;
+}
+
+.version-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 76px;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  background: var(--ink);
+  color: white;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.status-copy {
+  margin: 0 0 0.75rem;
+  font-weight: 600;
+  color: var(--clay);
+}
+
+.status-raw {
+  margin: 0;
+  max-height: 240px;
+  overflow: auto;
+  padding: 0.9rem;
+  border-radius: 18px;
+  background: #fffaf0;
+  border: 1px solid var(--border);
+  font-size: 0.82rem;
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 
 .legend-item {
@@ -179,8 +243,9 @@ fieldset {
   background: var(--clay);
 }
 
+.boundaries-row,
 .diagram {
-  flex: 1;
+  width: 100%;
 }
 
 .workspace {
@@ -202,6 +267,12 @@ fieldset {
   fill: rgba(23, 48, 47, 0.08);
   stroke: var(--ink);
   stroke-width: 3;
+}
+
+.empty-diagram-state text {
+  fill: rgba(23, 48, 47, 0.78);
+  font-size: 18px;
+  font-weight: 600;
 }
 
 .plant-icon {
@@ -229,8 +300,42 @@ fieldset {
   font-size: 0.92rem;
 }
 
+.bottom-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.bottom-panel {
+  min-width: 0;
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(23, 48, 47, 0.38);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  z-index: 1000;
+}
+
+.modal-card {
+  width: min(900px, 100%);
+  max-height: 80vh;
+  overflow: auto;
+  background: #fffaf0;
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  padding: 1.1rem;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.18);
+}
+
 @media (max-width: 960px) {
-  .shell {
+  .top-grid,
+  .bottom-grid {
     grid-template-columns: 1fr;
   }
 }

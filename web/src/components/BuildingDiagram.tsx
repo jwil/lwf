@@ -22,6 +22,7 @@ export function BuildingDiagram({
 
   const width = diagram?.diagram.width ?? 900;
   const height = diagram?.diagram.height ?? 700;
+  const buildingFound = Boolean(diagram?.footprint.building_found);
 
   const onPointerMove = (event: ReactPointerEvent<SVGSVGElement>) => {
     if (!draggingId || !svgRef.current) {
@@ -37,7 +38,7 @@ export function BuildingDiagram({
     <section className="diagram card">
       <header className="section-heading">
         <div>
-          <h2>Diagram</h2>
+          <h2>Property Boundaries</h2>
           <p>{diagram?.geocode.normalized_address ?? "Enter an address to begin."}</p>
         </div>
         <div className="stats">
@@ -53,10 +54,28 @@ export function BuildingDiagram({
         onPointerLeave={() => setDraggingId(null)}
       >
         <rect x="0" y="0" width={width} height={height} rx="28" className="workspace-bg" />
-        <circle cx={width / 2} cy={height / 2} r={Math.min(width, height) * 0.34} className="placement-band" />
-        {diagram?.footprint.canvas_geometry?.paths.map((path) => (
-          <path key={path} d={path} className="building-path" />
-        ))}
+        {buildingFound ? (
+          <>
+            <circle
+              cx={width / 2}
+              cy={height / 2}
+              r={Math.min(width, height) * 0.34}
+              className="placement-band"
+            />
+            {diagram?.footprint.canvas_geometry?.paths.map((path) => (
+              <path key={path} d={path} className="building-path" />
+            ))}
+          </>
+        ) : (
+          <g className="empty-diagram-state">
+            <text x={width / 2} y={(height / 2) - 14} textAnchor="middle">
+              No Overture building footprint was found for this address.
+            </text>
+            <text x={width / 2} y={(height / 2) + 18} textAnchor="middle">
+              Plant recommendations can still load, but the site plan is using no matched structure.
+            </text>
+          </g>
+        )}
         {plants.map((plant) =>
           plant.placement ? (
             <g
@@ -79,6 +98,12 @@ export function BuildingDiagram({
         )}
       </svg>
       <div className="disclaimers">
+        {!buildingFound && diagram ? (
+          <p>
+            No building match was found in the current Overture query for this address, so no
+            footprint outline could be drawn.
+          </p>
+        ) : null}
         {diagram?.disclaimers.map((item) => (
           <p key={item}>{item}</p>
         ))}

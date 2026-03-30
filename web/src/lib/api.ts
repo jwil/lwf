@@ -15,7 +15,8 @@ export async function generateSitePlan(address: string, filters: SiteFilters): P
   });
 
   if (!response.ok) {
-    throw new Error("Unable to generate site plan");
+    const detail = await response.text();
+    throw new Error(`Unable to generate site plan (${response.status}): ${detail || "no response body"}`);
   }
 
   return response.json();
@@ -24,7 +25,8 @@ export async function generateSitePlan(address: string, filters: SiteFilters): P
 export async function getFilterMetadata(): Promise<FilterMetadata[]> {
   const response = await fetch(`${API_BASE}/v1/plants/filters`);
   if (!response.ok) {
-    throw new Error("Unable to load filter metadata");
+    const detail = await response.text();
+    throw new Error(`Unable to load filter metadata (${response.status}): ${detail || "no response body"}`);
   }
   return response.json();
 }

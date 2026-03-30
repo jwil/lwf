@@ -1,5 +1,5 @@
 from functools import lru_cache
-from typing import Literal
+from typing import Literal, Optional
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -24,11 +24,17 @@ class Settings(BaseSettings):
 
     overture_release: str = "2026-02-18.0"
     overture_s3_region: str = "us-west-2"
-    overture_bbox_delta: float = 0.0015
+    overture_bbox_delta: float = 0.0003
+    overture_cli_executable: str = "/Users/johnwilliams/Documents/Codex/lwf/scripts/overture_download.sh"
+    overture_cli_refresh: bool = False
+    overture_cli_timeout_seconds: float = 15.0
 
     lwf_base_url: str = "https://lwf-api.vercel.app"
     lwf_timeout_seconds: float = 15.0
     lwf_cache_ttl_seconds: int = 3600
+    site_plan_timeout_seconds: float = 60.0
+    plant_detail_fetch_limit: int = 16
+    plant_stage_timeout_seconds: float = 10.0
 
     diagram_width: int = 900
     diagram_height: int = 700

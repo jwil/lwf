@@ -1,7 +1,7 @@
 import { FormEvent, useState } from "react";
 
 type Props = {
-  onSubmit: (address: string) => void;
+  onSubmit: (input: string) => void;
   isLoading: boolean;
 };
 
@@ -18,12 +18,15 @@ export function AddressForm({ onSubmit, isLoading }: Props) {
 
   return (
     <form className="card stack" onSubmit={handleSubmit}>
-      <label htmlFor="address-input">Property address</label>
+      <div className="stack compact">
+        <label htmlFor="address-input">Property Address</label>
+        <p className="field-help">Enter a property address or GPS coordinates.</p>
+      </div>
       <input
         id="address-input"
         value={value}
         onChange={(event) => setValue(event.target.value)}
-        placeholder="123 Example St, Ashland, OR 97520"
+        placeholder="123 Example St, Ashland, OR 97520 or 42.1967613,-122.7198115"
       />
       <button type="submit" disabled={isLoading}>
         {isLoading ? "Generating..." : "Generate site plan"}

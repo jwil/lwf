@@ -46,10 +46,33 @@ class AttributeCacheService:
                             "id": node.get("id"),
                             "selectionType": node.get("selectionType"),
                             "valueType": node.get("valueType"),
-                            "valuesAllowed": node.get("valuesAllowed") or [],
+                            "valuesAllowed": self._normalize_values_allowed(node.get("valuesAllowed") or []),
                         }
                     )
                 visit(node.get("children", []))
 
         visit(categories)
         return results
+
+    @staticmethod
+    def _normalize_values_allowed(values: list[Any]) -> list[str]:
+        normalized: list[str] = []
+        for value in values:
+            if isinstance(value, str):
+                normalized.append(value)
+                continue
+            if isinstance(value, dict):
+                for key in ("label", "name", "value", "displayValue"):
+                    candidate = value.get(key)
+                    if isinstance(candidate, str) and candidate:
+                        normalized.append(candidate)
+                        break
+                else:
+                    resolved = value.get("resolved")
+                    if isinstance(resolved, dict):
+                        candidate = resolved.get("value")
+                        if isinstance(candidate, str) and candidate:
+                            normalized.append(candidate)
+            elif value is not None:
+                normalized.append(str(value))
+        return normalized

@@ -16,16 +16,18 @@ docker compose up --build -d
 Services:
 
 - `api`: FastAPI on port `8000`
-- `web`: nginx serving the built frontend on port `8080`
+- `web`: nginx serving the built frontend on port `8081`
 
 The frontend proxies `/api/*` to the backend container, so the browser only needs the frontend origin.
+
+The backend image includes `uv` and `uvx` so Overture CLI lookups are available at runtime without per-request installation.
 
 ## Recommended server layout
 
 1. Put this repo on the server.
 2. Set environment variables in a `.env` file if needed.
 3. Run `docker compose up --build -d`.
-4. Put Caddy or nginx in front of port `8080` for TLS termination.
+4. Put Caddy or nginx in front of port `8081` for TLS termination.
 
 ## Notes
 

@@ -40,4 +40,5 @@ class SitePlanResponse(BaseModel):
     raw_footprint: FootprintResult
     diagram: DiagramViewBox
     plants: list[PlantRecommendation]
+    pipeline_debug: dict = Field(default_factory=dict)
     disclaimers: list[str]
