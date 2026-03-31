@@ -14,6 +14,9 @@ export function PlantResultsList({ plants, selectedPlantId, onSelect }: Props) {
         <span>{plants.length}</span>
       </div>
       <div className="plant-list">
+        {plants.length === 0 ? (
+          <p className="empty-copy">Use Suggest Plants after finding a property to load recommendations.</p>
+        ) : null}
         {plants.map((plant) => (
           <button
             key={plant.id}

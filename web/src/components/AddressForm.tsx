@@ -3,9 +3,10 @@ import { FormEvent, useState } from "react";
 type Props = {
   onSubmit: (input: string) => void;
   isLoading: boolean;
+  disabled?: boolean;
 };
 
-export function AddressForm({ onSubmit, isLoading }: Props) {
+export function AddressForm({ onSubmit, isLoading, disabled = false }: Props) {
   const [value, setValue] = useState("");
 
   const handleSubmit = (event: FormEvent) => {
@@ -28,8 +29,8 @@ export function AddressForm({ onSubmit, isLoading }: Props) {
         onChange={(event) => setValue(event.target.value)}
         placeholder="123 Example St, Ashland, OR 97520 or 42.1967613,-122.7198115"
       />
-      <button type="submit" disabled={isLoading}>
-        {isLoading ? "Generating..." : "Generate site plan"}
+      <button type="submit" disabled={disabled}>
+        {isLoading ? "Finding..." : "Find Property"}
       </button>
     </form>
   );

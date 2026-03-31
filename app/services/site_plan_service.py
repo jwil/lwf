@@ -65,25 +65,41 @@ class SitePlanService:
             match_method=footprint.match_method,
         )
 
-        plants = await self._safe_plant_details(request, record_step)
-        record_step("plant_details", "complete", detailed_plant_count=len(plants))
-
-        filtered = self.plant_filter_service.apply_filters(plants, request.filters)
-        record_step("plant_filter", "complete", filtered_count=len(filtered))
-
-        recommendations = await self._build_recommendations(filtered, record_step)
-        record_step("risk_reduction", "complete", recommendation_count=len(recommendations))
-
         view_box = DiagramViewBox(
             width=self.settings.diagram_width,
             height=self.settings.diagram_height,
             padding=self.settings.diagram_padding,
         )
-        canvas_geometry = (
-            self.placement_service.geometry_to_canvas(footprint.geometry_geojson.model_dump())
-            if footprint.geometry_geojson
-            else None
-        )
+        geometry_models = [
+            geometry.model_dump()
+            for geometry in [footprint.geometry_geojson, *footprint.secondary_geometry_geojson]
+            if geometry is not None
+        ]
+        canvas_geometries, feet_to_pixels = self.placement_service.geometries_to_canvas(geometry_models)
+        canvas_geometry = canvas_geometries[0] if canvas_geometries else None
+        secondary_canvas_geometry = canvas_geometries[1:] if len(canvas_geometries) > 1 else []
+
+        raw_plants: dict = {}
+
+        if request.include_plants:
+            plants, raw_plants = await self._safe_plant_details(request, record_step)
+            record_step("plant_details", "complete", detailed_plant_count=len(plants))
+
+            filtered = self.plant_filter_service.apply_filters(plants, request.filters)
+            record_step("plant_filter", "complete", filtered_count=len(filtered))
+
+            recommendations = await self._build_recommendations(filtered, record_step)
+            record_step("risk_reduction", "complete", recommendation_count=len(recommendations))
+        else:
+            plants = []
+            recommendations = []
+            raw_plants = {"mode": "property_only_request"}
+            record_step("plant_search", "skipped", reason="property_only_request")
+            record_step("plant_details", "skipped", reason="property_only_request", detailed_plant_count=0)
+            record_step("plant_filter", "skipped", reason="property_only_request", filtered_count=0)
+            record_step("risk_reduction_batch", "skipped", reason="property_only_request")
+            record_step("risk_reduction", "skipped", reason="property_only_request", recommendation_count=0)
+
         placed = self.placement_service.place_plants(recommendations, view_box, canvas_geometry)
         record_step("placement", "complete", placed_count=len(placed))
         pipeline_debug["total_elapsed_ms"] = round((time.monotonic() - started_at) * 1000, 1)
@@ -97,14 +113,22 @@ class SitePlanService:
                 footprint_area_m2=footprint.footprint_area_m2,
                 geometry_geojson=footprint.geometry_geojson,
                 canvas_geometry=canvas_geometry,
+                secondary_geometry_geojson=footprint.secondary_geometry_geojson,
+                secondary_canvas_geometry=secondary_canvas_geometry,
+                feet_to_pixels=feet_to_pixels if feet_to_pixels > 0 else None,
             ),
             raw_footprint=footprint,
             diagram=view_box,
             plants=placed,
+            raw_plants=raw_plants,
             pipeline_debug=pipeline_debug,
             disclaimers=[
                 "Estimated building footprint area, not living square footage.",
-                "Plant placement is an initial fire-smart recommendation and may need local expert review.",
+                *(
+                    ["Plant placement is an initial fire-smart recommendation and may need local expert review."]
+                    if request.include_plants
+                    else []
+                ),
             ],
         )
 
@@ -126,7 +150,7 @@ class SitePlanService:
 
     async def _safe_footprint_lookup(self, lat: float, lon: float) -> FootprintResult:
         try:
-            return await asyncio.to_thread(self.footprint_service.get_footprint, lat, lon)
+            return await asyncio.to_thread(self.footprint_service.get_footprint, lat, lon, True)
         except Exception as exc:
             logger.warning("Footprint lookup failed: %s", exc)
             return FootprintResult(
@@ -143,7 +167,8 @@ class SitePlanService:
                 },
             )
 
-    async def _safe_plant_details(self, request: SitePlanRequest, record_step) -> list[dict]:
+    async def _safe_plant_details(self, request: SitePlanRequest, record_step) -> tuple[list[dict], dict]:
+        raw_plants: dict = {}
         try:
             search_results = await asyncio.wait_for(
                 self.lwf_client.search_plants(include_images=request.filters.include_images),
@@ -152,8 +177,9 @@ class SitePlanService:
         except Exception as exc:
             logger.warning("Plant search failed: %s", exc)
             record_step("plant_search", "error", error=str(exc))
-            return []
+            return [], {"search_error": str(exc)}
 
+        raw_plants["search_response"] = search_results
         results = search_results.get("data", search_results)
         plants = results if isinstance(results, list) else results.get("plants", [])
         record_step("plant_search", "complete", search_result_count=len(plants))
@@ -174,9 +200,12 @@ class SitePlanService:
         except Exception as exc:
             logger.warning("Plant detail stage failed: %s", exc)
             record_step("plant_detail_batch", "error", error=str(exc), requested_count=len(detail_tasks))
-            return []
+            return [], {"search_response": search_results, "detail_error": str(exc)}
         record_step("plant_detail_batch", "complete", requested_count=len(detail_tasks))
-        return [detail for detail in details if isinstance(detail, dict)]
+        successful_details = [detail for detail in details if isinstance(detail, dict)]
+        raw_plants["detail_responses"] = successful_details
+        raw_plants["detail_failures"] = [str(detail) for detail in details if not isinstance(detail, dict)]
+        return successful_details, raw_plants
 
     async def _fetch_plant_detail(self, plant_id: str) -> Optional[dict]:
         try:

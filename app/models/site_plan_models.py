@@ -12,6 +12,7 @@ from app.models.plant_models import PlantFilterSet, PlantRecommendation
 class SitePlanRequest(BaseModel):
     address: AddressInput
     filters: PlantFilterSet = Field(default_factory=PlantFilterSet)
+    include_plants: bool = True
 
 
 class DiagramViewBox(BaseModel):
@@ -31,6 +32,9 @@ class FootprintDiagram(BaseModel):
     footprint_area_m2: Optional[float] = None
     geometry_geojson: Optional[GeoJsonGeometry] = None
     canvas_geometry: Optional[CanvasGeometry] = None
+    secondary_geometry_geojson: list[GeoJsonGeometry] = Field(default_factory=list)
+    secondary_canvas_geometry: list[CanvasGeometry] = Field(default_factory=list)
+    feet_to_pixels: Optional[float] = None
 
 
 class SitePlanResponse(BaseModel):
@@ -40,5 +44,6 @@ class SitePlanResponse(BaseModel):
     raw_footprint: FootprintResult
     diagram: DiagramViewBox
     plants: list[PlantRecommendation]
+    raw_plants: dict = Field(default_factory=dict)
     pipeline_debug: dict = Field(default_factory=dict)
     disclaimers: list[str]

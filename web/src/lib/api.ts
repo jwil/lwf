@@ -2,7 +2,11 @@ import type { FilterMetadata, SiteFilters, SitePlanResponse } from "./types";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "/api";
 
-export async function generateSitePlan(address: string, filters: SiteFilters): Promise<SitePlanResponse> {
+export async function generateSitePlan(
+  address: string,
+  filters: SiteFilters,
+  includePlants: boolean,
+): Promise<SitePlanResponse> {
   const response = await fetch(`${API_BASE}/v1/site-plan/generate`, {
     method: "POST",
     headers: {
@@ -11,6 +15,7 @@ export async function generateSitePlan(address: string, filters: SiteFilters): P
     body: JSON.stringify({
       address: { full: address },
       filters,
+      include_plants: includePlants,
     }),
   });
 

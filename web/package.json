@@ -1,6 +1,6 @@
 {
   "name": "lwf-web",
-  "version": "0.1.35",
+  "version": "0.1.45",
   "private": true,
   "type": "module",
   "scripts": {

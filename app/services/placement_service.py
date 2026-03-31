@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from math import hypot
+from math import cos, hypot, radians
 from typing import Optional
 
 from app.core.config import Settings
@@ -13,12 +13,19 @@ class PlacementService:
         self.settings = settings
 
     def geometry_to_canvas(self, geometry: dict) -> CanvasGeometry:
-        rings = geometry.get("coordinates", [[]])[0]
-        if not rings:
-            return CanvasGeometry(type="Polygon", paths=[])
+        geometries, _ = self.geometries_to_canvas([geometry])
+        if geometries:
+            return geometries[0]
+        return CanvasGeometry(type="Polygon", paths=[])
 
-        xs = [point[0] for point in rings]
-        ys = [point[1] for point in rings]
+    def geometries_to_canvas(self, geometries: list[dict]) -> tuple[list[CanvasGeometry], float]:
+        rings_by_geometry = [self._extract_rings(geometry) for geometry in geometries]
+        all_points = [point for rings in rings_by_geometry for ring in rings for point in ring]
+        if not all_points:
+            return [], 0.0
+
+        xs = [point[0] for point in all_points]
+        ys = [point[1] for point in all_points]
         min_x, max_x = min(xs), max(xs)
         min_y, max_y = min(ys), max(ys)
         width = max(max_x - min_x, 1e-9)
@@ -26,15 +33,23 @@ class PlacementService:
         draw_width = self.settings.diagram_width - (self.settings.diagram_padding * 2)
         draw_height = self.settings.diagram_height - (self.settings.diagram_padding * 2)
         scale = min(draw_width / width, draw_height / height)
+        canvas_geometries: list[CanvasGeometry] = []
 
-        path_parts = []
-        for index, (x, y) in enumerate(rings):
-            canvas_x = self.settings.diagram_padding + ((x - min_x) * scale)
-            canvas_y = self.settings.diagram_padding + ((max_y - y) * scale)
-            command = "M" if index == 0 else "L"
-            path_parts.append(f"{command}{canvas_x:.2f},{canvas_y:.2f}")
-        path_parts.append("Z")
-        return CanvasGeometry(type="Polygon", paths=[" ".join(path_parts)])
+        for rings in rings_by_geometry:
+            paths: list[str] = []
+            for ring in rings:
+                path_parts = []
+                for index, (x, y) in enumerate(ring):
+                    canvas_x = self.settings.diagram_padding + ((x - min_x) * scale)
+                    canvas_y = self.settings.diagram_padding + ((max_y - y) * scale)
+                    command = "M" if index == 0 else "L"
+                    path_parts.append(f"{command}{canvas_x:.2f},{canvas_y:.2f}")
+                path_parts.append("Z")
+                paths.append(" ".join(path_parts))
+            canvas_geometries.append(CanvasGeometry(type="Polygon", paths=paths))
+
+        feet_to_pixels = self._feet_to_pixels(scale, (min_y + max_y) / 2)
+        return canvas_geometries, round(feet_to_pixels, 4)
 
     def place_plants(
         self,
@@ -142,3 +157,24 @@ class PlacementService:
             if not points or hypot(point[0] - points[-1][0], point[1] - points[-1][1]) > 0:
                 points.append(point)
         return points
+
+    @staticmethod
+    def _extract_rings(geometry: dict) -> list[list[list[float]]]:
+        geometry_type = geometry.get("type")
+        coordinates = geometry.get("coordinates", [])
+        if geometry_type == "Polygon":
+            return [ring for ring in coordinates[:1] if ring]
+        if geometry_type == "MultiPolygon":
+            return [polygon[0] for polygon in coordinates if polygon and polygon[0]]
+        return []
+
+    @staticmethod
+    def _feet_to_pixels(scale_degrees: float, latitude: float) -> float:
+        latitude_radians = radians(latitude)
+        meters_per_degree_lon = (
+            111_412.84 * cos(latitude_radians)
+            - 93.5 * cos(3 * latitude_radians)
+            + 0.118 * cos(5 * latitude_radians)
+        )
+        pixels_per_meter = scale_degrees / max(meters_per_degree_lon, 1e-9)
+        return pixels_per_meter * 0.3048

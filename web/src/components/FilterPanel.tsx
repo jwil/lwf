@@ -4,15 +4,16 @@ type Props = {
   filters: SiteFilters;
   metadata: FilterMetadata[];
   onChange: (filters: SiteFilters) => void;
-  onApply: () => void;
+  onSuggestPlants: () => void;
   disabled: boolean;
+  isLoading: boolean;
 };
 
 const LIGHT_OPTIONS = ["Full Sun", "Part Sun/Part Shade", "Shade"];
 const WATER_OPTIONS = ["Low", "Moderate", "High"];
 const FLAMMABILITY_OPTIONS = ["Low", "Moderate", "High"];
 
-export function FilterPanel({ filters, metadata, onChange, onApply, disabled }: Props) {
+export function FilterPanel({ filters, metadata, onChange, onSuggestPlants, disabled, isLoading }: Props) {
   const toggleValue = (key: "light" | "water" | "flammability", value: string) => {
     const current = filters[key];
     const next = current.includes(value) ? current.filter((item) => item !== value) : [...current, value];
@@ -31,9 +32,12 @@ export function FilterPanel({ filters, metadata, onChange, onApply, disabled }: 
   return (
     <section className="card stack">
       <div className="section-heading">
-        <h2>Filters</h2>
-        <button type="button" className="secondary" onClick={onApply} disabled={disabled}>
-          Apply
+        <div>
+          <h2>Plant Filters</h2>
+          <p className="field-help">Adjust these settings, then fetch plant suggestions for the selected property.</p>
+        </div>
+        <button type="button" className="secondary" onClick={onSuggestPlants} disabled={disabled || isLoading}>
+          {isLoading ? "Suggesting..." : "Suggest Plants"}
         </button>
       </div>
       <fieldset>

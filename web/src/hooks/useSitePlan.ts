@@ -17,6 +17,7 @@ export function useSitePlan() {
   const [selectedPlantId, setSelectedPlantId] = useState<string | null>(null);
   const [status, setStatus] = useState("Idle");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [rawData, setRawData] = useState("No data retrieved yet.");
   const filterMetadataQuery = useQuery({
     queryKey: ["filter-metadata"],
     queryFn: getFilterMetadata,
@@ -24,23 +25,46 @@ export function useSitePlan() {
   });
 
   const mutation = useMutation({
-    mutationFn: async ({ nextAddress, nextFilters }: { nextAddress: string; nextFilters: SiteFilters }) =>
-      generateSitePlan(nextAddress, nextFilters),
-    onMutate: () => {
-      setData(null);
-      setSelectedPlantId(null);
+    mutationFn: async ({
+      nextAddress,
+      nextFilters,
+      includePlants,
+    }: {
+      nextAddress: string;
+      nextFilters: SiteFilters;
+      includePlants: boolean;
+    }) => generateSitePlan(nextAddress, nextFilters, includePlants),
+    onMutate: ({ includePlants }) => {
       setErrorMessage(null);
-      setStatus("Searching...");
+      setRawData("");
+      setStatus(includePlants ? "Suggesting plants..." : "Searching...");
+      if (includePlants) {
+        setData((current) => (current ? { ...current, plants: [], disclaimers: current.disclaimers } : current));
+      } else {
+        setData(null);
+      }
+      setSelectedPlantId(null);
     },
     onSuccess: (response) => {
       setData(response);
       setSelectedPlantId(response.plants[0]?.id ?? null);
+      const debugPayload = {
+        ...response,
+        debug_summary: {
+          overture_properties: response.raw_footprint.properties ?? {},
+          plant_search_count: Array.isArray((response.raw_plants as { detail_responses?: unknown[] }).detail_responses)
+            ? (response.raw_plants as { detail_responses: unknown[] }).detail_responses.length
+            : 0,
+        },
+      };
+      setRawData(JSON.stringify(debugPayload, null, 2));
       setStatus("Complete");
     },
     onError: (error) => {
       const message = error instanceof Error ? error.message : "Unknown request failure";
       setStatus(`Error: ${message}`);
       setErrorMessage(message);
+      setRawData(message);
     },
   });
 
@@ -48,22 +72,24 @@ export function useSitePlan() {
     address,
     filters,
     isLoading: mutation.isPending,
+    isFindingProperty: mutation.isPending && mutation.variables?.includePlants === false,
+    isSuggestingPlants: mutation.isPending && mutation.variables?.includePlants === true,
     status,
     plants: data?.plants ?? [],
     diagram: data,
-    rawData: status === "Searching..." ? "" : data ? JSON.stringify(data, null, 2) : "No data retrieved yet.",
+    rawData,
     filterMetadata: filterMetadataQuery.data ?? ([] as FilterMetadata[]),
     errorMessage,
     selectedPlantId,
-    generate: (nextAddress: string) => {
+    findProperty: (nextAddress: string) => {
       setAddress(nextAddress);
-      mutation.mutate({ nextAddress, nextFilters: filters });
+      mutation.mutate({ nextAddress, nextFilters: filters, includePlants: false });
     },
-    regenerate: () => {
+    suggestPlants: () => {
       if (!address) {
         return;
       }
-      mutation.mutate({ nextAddress: address, nextFilters: filters });
+      mutation.mutate({ nextAddress: address, nextFilters: filters, includePlants: true });
     },
     updateFilters: (nextFilters: SiteFilters) => setFilters(nextFilters),
     selectPlant: (plantId: string) => setSelectedPlantId(plantId),

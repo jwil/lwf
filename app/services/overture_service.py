@@ -131,6 +131,33 @@ class OvertureService:
                 {
                     "id": str(properties.get("id", feature.get("id", ""))),
                     "geometry_geojson": geometry_geojson,
+                    "properties": {
+                        key: properties.get(key)
+                        for key in (
+                            "id",
+                            "bbox",
+                            "class",
+                            "subtype",
+                            "height",
+                            "num_floors",
+                            "num_floors_underground",
+                            "min_floor",
+                            "min_height",
+                            "has_parts",
+                            "is_underground",
+                            "roof_shape",
+                            "roof_height",
+                            "roof_material",
+                            "roof_color",
+                            "facade_material",
+                            "facade_color",
+                            "names",
+                            "sources",
+                            "level",
+                            "version",
+                        )
+                        if key in properties
+                    },
                     "contains_point": contains_point,
                     "distance_meters": round(centroid_distance_m, 2),
                     "edge_distance_meters": round(edge_distance_m, 2),

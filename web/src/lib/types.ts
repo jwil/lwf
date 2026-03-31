@@ -5,6 +5,16 @@ export type SiteFilters = {
   deer_resistance: boolean;
 };
 
+export type GeometryGeoJson = {
+  type: string;
+  coordinates: number[][][] | number[][][][];
+};
+
+export type CanvasGeometry = {
+  type: string;
+  paths: string[];
+};
+
 export type PlantPlacement = {
   icon: string;
   x: number;
@@ -40,7 +50,17 @@ export type SitePlanResponse = {
     building_found: boolean;
     footprint_area_sqft?: number | null;
     footprint_area_m2?: number | null;
-    canvas_geometry?: { type: string; paths: string[] } | null;
+    geometry_geojson?: GeometryGeoJson | null;
+    canvas_geometry?: CanvasGeometry | null;
+    secondary_geometry_geojson: GeometryGeoJson[];
+    secondary_canvas_geometry: CanvasGeometry[];
+    feet_to_pixels?: number | null;
+  };
+  raw_footprint: {
+    building_found: boolean;
+    properties?: Record<string, unknown>;
+    geometry_geojson?: GeometryGeoJson | null;
+    secondary_geometry_geojson: GeometryGeoJson[];
   };
   diagram: {
     width: number;
@@ -48,6 +68,7 @@ export type SitePlanResponse = {
     padding: number;
   };
   plants: Plant[];
+  raw_plants: Record<string, unknown>;
   disclaimers: string[];
 };
 

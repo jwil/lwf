@@ -23,6 +23,7 @@ class CandidateBuilding(BaseModel):
     id: str
     source: str = "Overture Maps Buildings"
     geometry_geojson: GeoJsonGeometry
+    properties: dict = Field(default_factory=dict)
     distance_meters: Optional[float] = None
     edge_distance_meters: Optional[float] = None
     area_m2: Optional[float] = None
@@ -36,6 +37,7 @@ class FootprintResult(BaseModel):
     input: CoordinateInput
     building_found: bool
     match_method: str
+    properties: dict = Field(default_factory=dict)
     footprint_area_m2: Optional[float] = None
     footprint_area_sqft: Optional[float] = None
     geometry_geojson: Optional[GeoJsonGeometry] = None

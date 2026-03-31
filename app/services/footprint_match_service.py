@@ -46,7 +46,7 @@ class FootprintMatchService:
             primary = ranked[0]
             area_m2 = self.area_service.compute_area_m2(primary["geometry_geojson"])
             secondaries = (
-                [GeoJsonGeometry(**item["geometry_geojson"]) for item in ranked[1:4]]
+                [GeoJsonGeometry(**item["geometry_geojson"]) for item in ranked[1:9]]
                 if include_secondary
                 else []
             )
@@ -55,6 +55,7 @@ class FootprintMatchService:
                 input=CoordinateInput(lat=lat, lon=lon),
                 building_found=True,
                 match_method="point_inside_polygon_or_nearest_polygon",
+                properties=primary.get("properties", {}),
                 footprint_area_m2=area_m2,
                 footprint_area_sqft=self.area_service.square_feet_from_m2(area_m2),
                 geometry_geojson=GeoJsonGeometry(**primary["geometry_geojson"]),
@@ -107,6 +108,7 @@ class FootprintMatchService:
             CandidateBuilding(
                 id=item["id"],
                 geometry_geojson=GeoJsonGeometry(**item["geometry_geojson"]),
+                properties=item.get("properties", {}),
                 distance_meters=item.get("distance_meters"),
                 edge_distance_meters=item.get("edge_distance_meters"),
                 area_m2=item.get("area_m2"),
